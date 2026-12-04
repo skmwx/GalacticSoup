@@ -215,10 +215,12 @@ describe('market', () => {
         .getByRole('rowheader', { name }).closest('tr') as HTMLElement;
     expect(within(rowOf('200mm Autocannon')).getByText('Weapon slot, turret hardpoint')).toBeInTheDocument();
     expect(within(rowOf('Small Armour Plating')).getByText('Engineering slot')).toBeInTheDocument();
-    expect(within(rowOf('Fusion S')).getByText('For Light Artillery Cannon, 200mm Autocannon')).toBeInTheDocument();
-    expect(within(rowOf('Fusion S')).getByText('Fits a weapon you have fitted')).toBeInTheDocument();
-    expect(within(rowOf(IRON_NAME)).getByText('For Light Blaster, 75mm Railgun')).toBeInTheDocument();
-    expect(within(rowOf(IRON_NAME)).getByText('No fitted weapon uses it')).toBeInTheDocument();
+    // A charge reads as one line: the weapon type it loads into, marked when the fit takes it.
+    expect(within(rowOf('Fusion S')).getByText('Small projectile weapons')).toBeInTheDocument();
+    expect(within(rowOf('Fusion S')).getByRole('img', { name: 'Fits a weapon you have fitted' })).toBeInTheDocument();
+    expect(within(rowOf('Fusion S')).queryByText(/^For /)).not.toBeInTheDocument();
+    expect(within(rowOf(IRON_NAME)).getByText('Small hybrid weapons')).toBeInTheDocument();
+    expect(within(rowOf(IRON_NAME)).queryByRole('img', { name: 'Fits a weapon you have fitted' })).not.toBeInTheDocument();
 
     // Refit the weapon slot with a railgun: the marks follow the applied fit.
     await buyThroughMarket(harness, '75mm Railgun', 1);
@@ -236,9 +238,9 @@ describe('market', () => {
     await openPanel(harness, 'Market');
 
     await waitFor(() => {
-      expect(within(rowOf(IRON_NAME)).getByText('Fits a weapon you have fitted')).toBeInTheDocument();
+      expect(within(rowOf(IRON_NAME)).getByRole('img', { name: 'Fits a weapon you have fitted' })).toBeInTheDocument();
     });
-    expect(within(rowOf('Fusion S')).getByText('No fitted weapon uses it')).toBeInTheDocument();
+    expect(within(rowOf('Fusion S')).queryByRole('img', { name: 'Fits a weapon you have fitted' })).not.toBeInTheDocument();
 
     // Inspection repeats it, with the one price of the mode it was opened from.
     await harness.user.click(screen.getByRole('button', { name: `Inspect ${IRON_NAME}` }));
@@ -254,7 +256,7 @@ describe('market', () => {
     // like the other multi-step flows here.
   }, 30_000);
 
-  it('filters the market by purpose, size and what fits the active ship, keeping every entry reachable [FUNC-8.4, FUNC-19.5, V02-AC-05]', async () => {
+  it('sorts the market into category tabs and filters by size and what fits the active ship, keeping every entry reachable [FUNC-8.4, FUNC-19.5, V02-AC-05]', async () => {
     const harness = renderGame();
     await startCampaign(harness);
     await openPanel(harness, 'Market');
@@ -268,7 +270,10 @@ describe('market', () => {
     expect(within(railgunRow).getByText('Size: Medium')).toBeInTheDocument();
     expect(within(railgunRow).getByText('Your active ship does not accept Medium modules.')).toBeInTheDocument();
 
-    await harness.user.selectOptions(screen.getByLabelText('Purpose'), 'weapon');
+    const tab = (name: RegExp): HTMLElement => screen.getByRole('tab', { name });
+    expect(tab(/^All/)).toHaveAttribute('aria-selected', 'true');
+    await harness.user.click(tab(/^Weapons/));
+    expect(tab(/^Weapons/)).toHaveAttribute('aria-selected', 'true');
     expect(names()).toContain('Guided Launcher S');
     expect(names()).not.toContain('Fusion S');
     expect(names()).not.toContain('Shield Extender');
@@ -283,7 +288,10 @@ describe('market', () => {
     // Clearing the filters brings every entry back.
     await harness.user.click(screen.getByLabelText('Fits the active ship'));
     await harness.user.selectOptions(screen.getByLabelText('Size'), 'all');
-    await harness.user.selectOptions(screen.getByLabelText('Purpose'), 'all');
+    await harness.user.click(tab(/^Ammo/));
+    expect(names()).toContain('Fusion S');
+    expect(names()).not.toContain('Medium Railgun');
+    await harness.user.click(tab(/^All/));
     expect(names()).toContain('Fusion S');
     expect(names()).toContain('Medium Railgun');
 

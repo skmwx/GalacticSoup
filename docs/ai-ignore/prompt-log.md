@@ -202,3 +202,10 @@ Please implement phase 2 and phase 3 of test suite optimization.
 Please implement phase 3 and phase 4 of test suite optimization.
 Please implement phase 5 and phase 6 of test suite optimization.
 Please implement phase 7 and phase 8 of test suite optimization.
+
+# 032 Opus 5.5 Medium
+Market page is difficult to navigate because there are too many items in the list.
+
+Make it a tabbed view with "Weapons", "Ammo", etc.
+
+Reduce 3 lines of text for ammo into one - what type of weapon it fits into, and an icon if it fits any of the currently equipped weapons.

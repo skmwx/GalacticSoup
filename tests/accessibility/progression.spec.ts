@@ -87,14 +87,18 @@ test.describe('v0.2 surfaces: accessibility', () => {
     expect(overflows).toBe(false);
   });
 
-  test('audits the market under its purpose, size and compatibility filters, operated from the keyboard [V02-AC-14, V02-AC-05, TECH-12.3, FUNC-11.3]', async ({ page }) => {
+  test('audits the market under its category tabs, size and compatibility filters, operated from the keyboard [V02-AC-14, V02-AC-05, TECH-12.3, FUNC-11.3]', async ({ page }) => {
     await freshCampaign(page, PILOT);
     await page.getByRole('button', { name: 'Market', exact: true }).click();
     const table = page.getByRole('table', { name: /items quoted here/ });
 
-    const purpose = page.getByLabel('Purpose');
-    await purpose.focus();
-    await purpose.selectOption({ label: 'Weapons' });
+    // The category tabs are a tablist: arrow keys move between them.
+    const allTab = page.getByRole('tab', { name: /^All/ });
+    await expect(allTab).toHaveAttribute('aria-selected', 'true');
+    await allTab.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: /^Weapons/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /^Weapons/ })).toBeFocused();
     await expect(table.getByRole('rowheader', { name: 'Guided Launcher S' })).toBeVisible();
     await expect(table.getByRole('rowheader', { name: 'Slug Warhead S' })).toHaveCount(0);
     await audit(page);
@@ -116,9 +120,9 @@ test.describe('v0.2 surfaces: accessibility', () => {
     await page.keyboard.press('Space');
     await expect(fits).not.toBeChecked();
     await size.selectOption({ label: 'All' });
-    await purpose.selectOption({ label: 'Ammunition' });
+    await page.getByRole('tab', { name: /^Ammo/ }).click();
     await expect(table.getByRole('rowheader', { name: 'Slug Warhead S' })).toBeVisible();
-    await expect(table.getByRole('row', { name: /Slug Warhead S/ }).getByText('Loads into Small guided weapons')).toBeVisible();
+    await expect(table.getByRole('row', { name: /Slug Warhead S/ }).getByText('Small guided weapons')).toBeVisible();
     await audit(page);
   });
 

@@ -84,7 +84,7 @@ test.describe('the guided vertical slice', () => {
     await page.getByRole('button', { name: 'Market', exact: true }).click();
     const table = page.getByRole('table', { name: /items quoted here/ });
     const slugRow = table.getByRole('rowheader', { name: 'Slug Warhead S' }).locator('xpath=..');
-    await expect(slugRow.getByText('Loads into Small guided weapons')).toBeVisible();
+    await expect(slugRow.getByText('Small guided weapons')).toBeVisible();
     await buy(page, 'Guided Launcher S', 1, false);
     await buy(page, 'Slug Warhead S', 40, true);
 

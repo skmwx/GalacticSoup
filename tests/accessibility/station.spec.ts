@@ -48,10 +48,10 @@ test.describe('station accessibility', () => {
     await page.getByRole('button', { name: 'Market', exact: true }).click();
     const buyMode = page.getByRole('radio', { name: 'Buy', exact: true });
     await expect(buyMode).toBeChecked();
-    // Charge suitability is words, not only a colour. The Buy mode itself is
+    // A charge the fit takes is marked with a named mark, not only a colour. The Buy mode itself is
     // audited by the presentation matrix.
     const fusion = page.getByRole('row', { name: /^Fusion S/ });
-    await expect(fusion.getByText('Fits a weapon you have fitted')).toBeVisible();
+    await expect(fusion.getByRole('img', { name: 'Fits a weapon you have fitted' })).toBeVisible();
 
     // Arrow keys move between the two modes, as in any radio group.
     await buyMode.focus();

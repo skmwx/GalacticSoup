@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type JSX } from 'react';
+import { useId, useMemo, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 import type { ClientGateway } from '@gateway';
 import type {
@@ -82,10 +82,9 @@ export function MarketPanel({ gateway, data, runner }: MarketPanelProps): JSX.El
   const { locale } = useLocalizer();
   const [mode, setMode] = useState<MarketMode>('buy');
   const [filter, setFilter] = useState('');
-  const [purpose, setPurpose] = useState<PurposeFilter>('all');
+  const [category, setCategory] = useState<Category>('all');
   const [size, setSize] = useState<SizeFilter>('all');
   const [fitsOnly, setFitsOnly] = useState(false);
-  const purposeId = useId();
   const sizeId = useId();
   const [buy, setBuy] = useState<BuyIntent | null>(null);
   const [sell, setSell] = useState<SellIntent | null>(null);
@@ -97,16 +96,42 @@ export function MarketPanel({ gateway, data, runner }: MarketPanelProps): JSX.El
   const stationId = data.services?.stationId ?? null;
   const listings = useMemo(() => data.market?.listings ?? [], [data.market]);
   const owned = useMemo(() => data.market?.owned ?? [], [data.market]);
-  // Purpose, size and compatibility filters narrow the list without hiding
-  // anything permanently (FeatureSpec02 9); every entry stays reachable by
-  // clearing them.
-  const matches = (nameKey: string, suitability: MarketSuitabilityData | null): boolean =>
-    translate(nameKey).toLowerCase().includes(filter.trim().toLowerCase()) &&
-    (purpose === 'all' || purposeOf(suitability) === purpose) &&
-    (size === 'all' || sizesOf(suitability).includes(size)) &&
-    (!fitsOnly || fitsActiveShip(suitability));
-  const visibleListings = listings.filter((listing) => matches(listing.item.nameKey, listing.suitability));
-  const visibleOwned = owned.filter((stack) => matches(stack.item.nameKey, stack.suitability));
+  // The category tabs, size and compatibility filters narrow the list without
+  // hiding anything permanently (FeatureSpec02 9); every entry stays reachable
+  // under the All tab with the filters cleared.
+  const entries: readonly MarketEntry[] = mode === 'buy' ? listings : owned;
+  // A tab is offered only when the active mode has something under it.
+  const categories = CATEGORIES.filter(
+    (candidate) => candidate === 'all' || entries.some((entry) => categoryOf(entry) === candidate),
+  );
+  const activeCategory: Category = categories.includes(category) ? category : 'all';
+  const passesFilters = (entry: MarketEntry): boolean =>
+    translate(entry.item.nameKey).toLowerCase().includes(filter.trim().toLowerCase()) &&
+    (size === 'all' || sizesOf(entry.suitability).includes(size)) &&
+    (!fitsOnly || fitsActiveShip(entry.suitability));
+  const inCategory = (entry: MarketEntry, candidate: Category): boolean =>
+    candidate === 'all' || categoryOf(entry) === candidate;
+  const countOf = (candidate: Category): number =>
+    entries.filter((entry) => passesFilters(entry) && inCategory(entry, candidate)).length;
+  const matches = (entry: MarketEntry): boolean => passesFilters(entry) && inCategory(entry, activeCategory);
+  const visibleListings = listings.filter(matches);
+  const visibleOwned = owned.filter(matches);
+  const tabIdPrefix = useId();
+  const tabs = useRef<Partial<Record<Category, HTMLButtonElement | null>>>({});
+  const onTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+    const index = categories.indexOf(activeCategory);
+    const next =
+      event.key === 'ArrowRight' ? categories[(index + 1) % categories.length]
+      : event.key === 'ArrowLeft' ? categories[(index - 1 + categories.length) % categories.length]
+      : event.key === 'Home' ? categories[0]
+      : event.key === 'End' ? categories[categories.length - 1]
+      : undefined;
+    if (next === undefined) return;
+    event.preventDefault();
+    setCategory(next);
+    tabs.current[next]?.focus();
+  };
+  const panelId = `${tabIdPrefix}-panel`;
 
   const buyPreview = useTransactionPreview({
     gateway,
@@ -191,24 +216,6 @@ export function MarketPanel({ gateway, data, runner }: MarketPanelProps): JSX.El
             }}
           />
         </label>
-        <label className={styles['field']} htmlFor={purposeId}>
-          {translate('market.filter.purpose')}
-          <select
-            id={purposeId}
-            className={styles['input']}
-            value={purpose}
-            data-market-filter="purpose"
-            onChange={(event) => {
-              setPurpose(event.target.value as PurposeFilter);
-            }}
-          >
-            {PURPOSE_FILTERS.map((option) => (
-              <option key={option} value={option}>
-                {translate(option === 'all' ? 'market.filter.all' : `market.purpose.${option}`)}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className={styles['field']} htmlFor={sizeId}>
           {translate('market.filter.size')}
           <select
@@ -240,136 +247,169 @@ export function MarketPanel({ gateway, data, runner }: MarketPanelProps): JSX.El
         </label>
       </div>
 
-      {mode === 'buy' ? (
-        <div className={styles['tableWrapper']} tabIndex={0} data-market-mode="buy">
-          <table className={styles['table']}>
-            <caption className={styles['caption']}>
-              {translate('market.caption', { count: visibleListings.length })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{translate('market.item')}</th>
-                <th scope="col">{translate('market.fits')}</th>
-                <th scope="col" className={styles['numeric']}>
-                  {translate('market.youPay')}
-                </th>
-                <th scope="col" className={styles['numeric']}>
-                  {translate('market.stock')}
-                </th>
-                <th scope="col">
-                  <span className={styles['visuallyHidden']}>{translate('market.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleListings.map((listing) => {
-                const name = translate(listing.item.nameKey);
-                return (
-                  <tr key={listing.item.definitionId}>
-                    <th scope="row">{name}</th>
-                    <td className={styles['suitabilityCell']}>
-                      <Suitability suitability={listing.suitability} />
-                    </td>
-                    <td className={styles['numeric']}>
-                      {translate('credits.amount', {
-                        credits: formatCredits(listing.stationSellPriceCredits, locale),
-                      })}
-                    </td>
-                    <td className={styles['numeric']}>
-                      {listing.stock === null
-                        ? translate('market.stock.unlimited')
-                        : formatQuantity(listing.stock, locale)}
-                    </td>
-                    <td>
-                      <div className={styles['rowActions']}>
-                        <ActionButton
-                          actionId="market.buy"
-                          runner={runner}
-                          display="icon"
-                          available={listing.available}
-                          unavailableReason={listing.unavailableReason}
-                          label={translate('market.buyItem', { item: name })}
-                          onRun={() => {
-                            setBuy({
-                              itemId: listing.item.definitionId,
-                              quantity: 1,
-                              destinationInventoryId: undefined,
-                            });
-                          }}
-                        />
-                        <ActionButton
-                          actionId="item.inspect"
-                          runner={runner}
-                          display="icon"
-                          label={translate('market.inspectItem', { item: name })}
-                          onRun={() => {
-                            inspect({
-                              item: listing.item,
-                              suitability: listing.suitability,
-                              mode: 'buy',
-                              priceCredits: listing.stationSellPriceCredits,
-                              trace: listing.stationSellTrace,
-                              supply: listing.supply,
-                            });
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : owned.length === 0 ? (
-        <p className={styles['muted']} data-market-mode="sell">
-          {translate('market.nothingToSell')}
-        </p>
-      ) : (
-        <div className={styles['tableWrapper']} tabIndex={0} data-market-mode="sell">
-          <table className={styles['table']}>
-            <caption className={styles['caption']}>
-              {translate('market.sellCaption', { count: visibleOwned.length })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{translate('market.item')}</th>
-                <th scope="col">{translate('market.fits')}</th>
-                <th scope="col">{translate('market.source')}</th>
-                <th scope="col" className={styles['numeric']}>
-                  {translate('inventory.quantity')}
-                </th>
-                <th scope="col" className={styles['numeric']}>
-                  {translate('market.youReceive')}
-                </th>
-                <th scope="col">
-                  <span className={styles['visuallyHidden']}>{translate('market.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleOwned.map((stack) => (
-                <OwnedRow
-                  key={stack.stackId}
-                  stack={stack}
-                  listing={listings.find(
-                    (entry) => entry.item.definitionId === stack.item.definitionId,
-                  )}
-                  runner={runner}
-                  onSell={() => {
-                    setSell({
-                      stackId: stack.stackId,
-                      quantity: stack.quantity,
-                      available: stack.quantity,
-                    });
-                  }}
-                  onInspect={inspect}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className={styles['marketTabs']} role="tablist" aria-label={translate('market.categories')}>
+        {categories.map((candidate) => (
+          <button
+            key={candidate}
+            ref={(element) => {
+              tabs.current[candidate] = element;
+            }}
+            type="button"
+            role="tab"
+            id={`${tabIdPrefix}-${candidate}`}
+            className={styles['marketTab']}
+            aria-selected={activeCategory === candidate}
+            aria-controls={panelId}
+            tabIndex={activeCategory === candidate ? 0 : -1}
+            data-market-category={candidate}
+            onClick={() => {
+              setCategory(candidate);
+            }}
+            onKeyDown={onTabKeyDown}
+          >
+            {translate(`market.tab.${candidate}`)}
+            <span className={styles['marketTabCount']}>{countOf(candidate)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={`${tabIdPrefix}-${activeCategory}`}
+        className={styles['marketTabPanel']}
+      >
+        {mode === 'buy' ? (
+          <div className={styles['tableWrapper']} tabIndex={0} data-market-mode="buy">
+            <table className={styles['table']}>
+              <caption className={styles['caption']}>
+                {translate('market.caption', { count: visibleListings.length })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{translate('market.item')}</th>
+                  <th scope="col">{translate('market.fits')}</th>
+                  <th scope="col" className={styles['numeric']}>
+                    {translate('market.youPay')}
+                  </th>
+                  <th scope="col" className={styles['numeric']}>
+                    {translate('market.stock')}
+                  </th>
+                  <th scope="col">
+                    <span className={styles['visuallyHidden']}>{translate('market.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleListings.map((listing) => {
+                  const name = translate(listing.item.nameKey);
+                  return (
+                    <tr key={listing.item.definitionId}>
+                      <th scope="row">{name}</th>
+                      <td className={styles['suitabilityCell']}>
+                        <Suitability suitability={listing.suitability} />
+                      </td>
+                      <td className={styles['numeric']}>
+                        {translate('credits.amount', {
+                          credits: formatCredits(listing.stationSellPriceCredits, locale),
+                        })}
+                      </td>
+                      <td className={styles['numeric']}>
+                        {listing.stock === null
+                          ? translate('market.stock.unlimited')
+                          : formatQuantity(listing.stock, locale)}
+                      </td>
+                      <td>
+                        <div className={styles['rowActions']}>
+                          <ActionButton
+                            actionId="market.buy"
+                            runner={runner}
+                            display="icon"
+                            available={listing.available}
+                            unavailableReason={listing.unavailableReason}
+                            label={translate('market.buyItem', { item: name })}
+                            onRun={() => {
+                              setBuy({
+                                itemId: listing.item.definitionId,
+                                quantity: 1,
+                                destinationInventoryId: undefined,
+                              });
+                            }}
+                          />
+                          <ActionButton
+                            actionId="item.inspect"
+                            runner={runner}
+                            display="icon"
+                            label={translate('market.inspectItem', { item: name })}
+                            onRun={() => {
+                              inspect({
+                                item: listing.item,
+                                suitability: listing.suitability,
+                                mode: 'buy',
+                                priceCredits: listing.stationSellPriceCredits,
+                                trace: listing.stationSellTrace,
+                                supply: listing.supply,
+                              });
+                            }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : owned.length === 0 ? (
+          <p className={styles['muted']} data-market-mode="sell">
+            {translate('market.nothingToSell')}
+          </p>
+        ) : (
+          <div className={styles['tableWrapper']} tabIndex={0} data-market-mode="sell">
+            <table className={styles['table']}>
+              <caption className={styles['caption']}>
+                {translate('market.sellCaption', { count: visibleOwned.length })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{translate('market.item')}</th>
+                  <th scope="col">{translate('market.fits')}</th>
+                  <th scope="col">{translate('market.source')}</th>
+                  <th scope="col" className={styles['numeric']}>
+                    {translate('inventory.quantity')}
+                  </th>
+                  <th scope="col" className={styles['numeric']}>
+                    {translate('market.youReceive')}
+                  </th>
+                  <th scope="col">
+                    <span className={styles['visuallyHidden']}>{translate('market.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleOwned.map((stack) => (
+                  <OwnedRow
+                    key={stack.stackId}
+                    stack={stack}
+                    listing={listings.find(
+                      (entry) => entry.item.definitionId === stack.item.definitionId,
+                    )}
+                    runner={runner}
+                    onSell={() => {
+                      setSell({
+                        stackId: stack.stackId,
+                        quantity: stack.quantity,
+                        available: stack.quantity,
+                      });
+                    }}
+                    onInspect={inspect}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {buy === null ? null : (
         <BuyDialog
@@ -525,9 +565,10 @@ function OwnedRow({ stack, listing, runner, onSell, onInspect }: OwnedRowProps):
 }
 
 /**
- * What an item is for: a module's slot, or the weapons a charge suits and
- * whether one of them is in the active ship's committed fit. The match is
- * stated in words, with a mark that is not colour alone.
+ * What an item is for: a module's slot, or - on one line - the size and
+ * family of weapon a charge loads into, marked when a weapon in the active
+ * ship's committed fit takes it. The mark carries its meaning as a name and a
+ * tooltip, not as colour alone; the inspection dialog names the weapons.
  */
 function Suitability({
   suitability,
@@ -552,22 +593,24 @@ function Suitability({
     );
   }
   return (
-    <span className={styles['suitability']} data-suitability="ammunition">
-      <span>{ammunitionUsesText(suitability, translate)}</span>
+    <span className={styles['ammoFit']} data-suitability="ammunition">
       <span>
         {translate('market.suitability.loads', {
           size: translate(`size.${suitability.size}`),
           family: translate(`family.${suitability.family}`),
         })}
       </span>
-      <span className={styles['fitMatch']} data-fit-match={suitability.currentFit}>
-        {suitability.currentFit === 'compatible' ? (
-          <span aria-hidden="true" className={styles['fitMark']}>
-            ✓{' '}
-          </span>
-        ) : null}
-        <span>{translate(`market.fitMatch.${suitability.currentFit}`)}</span>
-      </span>
+      {suitability.currentFit === 'compatible' ? (
+        <span
+          role="img"
+          className={styles['fitMark']}
+          data-fit-match="compatible"
+          aria-label={translate('market.fitMatch.compatible')}
+          title={translate('market.fitMatch.compatible')}
+        >
+          ✓
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -598,15 +641,35 @@ function moduleSizeText(
     : translate('size.suits', { sizes: names.join(', ') });
 }
 
-const PURPOSE_FILTERS = ['all', 'weapon', 'defense', 'propulsion', 'capacitor', 'weaponSupport', 'ammunition', 'other'] as const;
-type PurposeFilter = (typeof PURPOSE_FILTERS)[number];
-const SIZE_FILTERS = ['all', 'small', 'medium'] as const;
-type SizeFilter = (typeof SIZE_FILTERS)[number];
+/** The market's tabs, in order; `all` lists everything. */
+const CATEGORIES = [
+  'all',
+  'weapon',
+  'ammunition',
+  'defense',
+  'propulsion',
+  'capacitor',
+  'weaponSupport',
+  'ships',
+  'other',
+] as const;
+type Category = (typeof CATEGORIES)[number];
 
-function purposeOf(suitability: MarketSuitabilityData | null): PurposeFilter {
+/** A buy listing or an owned stack: what the tabs and filters read. */
+interface MarketEntry {
+  readonly item: MarketItemData;
+  readonly suitability: MarketSuitabilityData | null;
+}
+
+function categoryOf(entry: MarketEntry): Category {
+  if (entry.item.kind === 'hull') return 'ships';
+  const suitability = entry.suitability;
   if (suitability === null) return 'other';
   return suitability.kind === 'module' ? suitability.purpose : 'ammunition';
 }
+
+const SIZE_FILTERS = ['all', 'small', 'medium'] as const;
+type SizeFilter = (typeof SIZE_FILTERS)[number];
 
 function sizesOf(suitability: MarketSuitabilityData | null): readonly string[] {
   if (suitability === null) return [];
