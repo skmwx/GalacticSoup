@@ -208,7 +208,9 @@ function commit(transaction: Transaction, draft: CampaignDraft): CommandOutcome 
     nextEntityOrdinal: draft.nextEntityOrdinal,
     assets: draft.assets,
   };
-  const missing = applyDraftTo(work, transaction.content, open);
+  // Missing ammunition leaves the weapon empty and is only a warning; a
+  // missing module stops the commit.
+  const missing = applyDraftTo(work, transaction.content, open).filter((item) => item.blocking);
   if (missing.length > 0) {
     return reject('fittingItemsMissing', {
       definitionId: missing[0]?.definitionId ?? '',

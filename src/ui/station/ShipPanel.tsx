@@ -79,8 +79,18 @@ export function ShipSummary({ ship }: { readonly ship: ShipData }): JSX.Element 
   );
 }
 
-/** Identity, insurance, fitting resources, capacitor and the layered defences. */
-export function ShipOverview({ ship }: { readonly ship: ShipData }): JSX.Element {
+/**
+ * Identity, insurance, fitting resources, capacitor and the layered defences.
+ * `design` describes the fit rather than the ship's current state, so the
+ * capacitor shows its capacity without the present charge (the fitting screen).
+ */
+export function ShipOverview({
+  ship,
+  design = false,
+}: {
+  readonly ship: ShipData;
+  readonly design?: boolean;
+}): JSX.Element {
   const translate = useTranslate();
   const { locale } = useLocalizer();
 
@@ -125,11 +135,18 @@ export function ShipOverview({ ship }: { readonly ship: ShipData }): JSX.Element
         />
         <Figure
           label={translate('ship.capacitor')}
-          value={translate('ship.capacitorDetail', {
-            charge: formatStat(ship.capacitor.charge, locale),
-            capacity: formatStat(ship.capacitor.capacity, locale),
-            drain: formatStat(ship.capacitor.drainPerSecond, locale),
-          })}
+          value={
+            design
+              ? translate('ship.capacitorDesign', {
+                  capacity: formatStat(ship.capacitor.capacity, locale),
+                  drain: formatStat(ship.capacitor.drainPerSecond, locale),
+                })
+              : translate('ship.capacitorDetail', {
+                  charge: formatStat(ship.capacitor.charge, locale),
+                  capacity: formatStat(ship.capacitor.capacity, locale),
+                  drain: formatStat(ship.capacitor.drainPerSecond, locale),
+                })
+          }
         />
         <Figure
           label={translate('ship.capacitorStability')}

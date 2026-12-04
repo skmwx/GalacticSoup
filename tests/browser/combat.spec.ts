@@ -213,7 +213,7 @@ test.describe('the first vertical slice', () => {
     await chooseAmmunition(page, 'Weapon 2', 'ammo.projectile.small.fusion');
     await chooseAmmunition(page, 'Weapon 1', 'ammo.projectile.small.fusion');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
     await expect(fittingSlots(page).filter({ hasText: '200mm Autocannon' })).toHaveCount(2);
 
     // Top the magazines up, if the fight left any short.

@@ -68,7 +68,7 @@ test.describe('station interface', () => {
     await expect(page.getByText('Previewing changes that are not applied yet.', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The ship this draft would produce' })).toBeVisible();
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
 
     // The ship screen explains the result and says the fit may undock.
     await page.getByRole('button', { name: 'Ships', exact: true }).click();

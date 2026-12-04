@@ -209,3 +209,14 @@ Market page is difficult to navigate because there are too many items in the lis
 Make it a tabbed view with "Weapons", "Ammo", etc.
 
 Reduce 3 lines of text for ammo into one - what type of weapon it fits into, and an icon if it fits any of the currently equipped weapons.
+
+# 033 Opus 5.5 Medium
+On market page, replace "Always stocked" with infinity character.
+
+On Fitting page, remove "This is the fit your ship is wearing. Use a slot’s change controls to plan a change; nothing moves until you apply it." and "SHIP", these are redundant.
+
+On Fitting page when showing ship's Capacitor, make is more concise, instead of "Capacitor 250 of 250, draining 3.75/s" let's have "Capacitor 250, drain 3.75/s".
+
+On Fitting page, allow the player to save the fit even if there isn't enough ammo of the selected type to load the weapon, it should be a warning, not a blocker.
+
+On Fitting page, move "Apply" and "Discard" buttons to the top right of the screen.

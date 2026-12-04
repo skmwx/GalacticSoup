@@ -115,7 +115,7 @@ test.describe('losing a ship', () => {
     await page.getByRole('button', { name: 'Fitting', exact: true }).click();
     await chooseModule(page, 'Weapon 1', '');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Market', exact: true }).click();
     await marketMode(page, 'Sell');
     await page.getByRole('button', { name: 'Sell 200mm Autocannon' }).click();
@@ -167,7 +167,7 @@ test.describe('losing a ship', () => {
     await chooseModule(page, 'Weapon 1', 'module.turret.autocannon.small');
     await chooseAmmunition(page, 'Weapon 1', 'ammo.projectile.small.fusion');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
     await expect(fittingSlots(page).filter({ hasText: '200mm Autocannon' })).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Departure', exact: true }).click();
@@ -238,7 +238,7 @@ test.describe('recovering from a checkpoint after a loss', () => {
     await chooseModule(page, 'Weapon 2', 'module.turret.autocannon.small');
     await chooseAmmunition(page, 'Weapon 2', 'ammo.projectile.small.fusion');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
     await expect(fittingSlots(page).filter({ hasText: '200mm Autocannon' })).toHaveCount(2);
 
     await page.getByRole('button', { name: 'Hangar', exact: true }).click();

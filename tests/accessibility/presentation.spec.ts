@@ -256,7 +256,7 @@ test.describe('presentation settings and accessibility', () => {
     await surface(page, 'Fitting').click();
     await chooseModule(page, 'Weapon 1', '');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
 
     await surface(page, 'Departure').click();
     await expect(page.getByRole('list', { name: 'Before you undock' }).first()).toBeVisible();
@@ -368,7 +368,7 @@ test.describe('presentation settings and accessibility', () => {
     await surface(page, 'Fitting').click();
     await chooseModule(page, 'Weapon 1', '');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
     await surface(page, 'Departure').click();
     await checkDialogFocus(page, page.getByRole('button', { name: /^Undock/ }), 'Undock with warnings?');
   });
@@ -396,7 +396,7 @@ test.describe('presentation settings and accessibility', () => {
     await chooseModule(page, 'Weapon 1', 'module.turret.autocannon.small');
     await chooseAmmunition(page, 'Weapon 1', 'ammo.projectile.small.fusion');
     await page.getByRole('button', { name: 'Apply fit' }).click();
-    await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
 
     await flyToScout(page);
     await engageScout(page);

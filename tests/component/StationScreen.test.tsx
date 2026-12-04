@@ -180,7 +180,7 @@ describe('market', () => {
     // Base price 8, spread 8%: the station sells at 9 and buys at 7.
     expect(within(row).getByText('9 ISK')).toBeInTheDocument();
     expect(within(row).queryByText('7 ISK')).not.toBeInTheDocument();
-    expect(within(row).getByText('Always stocked')).toBeInTheDocument();
+    expect(within(row).getByText('∞')).toBeInTheDocument();
     expect(within(quotes).queryByRole('columnheader', { name: 'You receive' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Sell / })).not.toBeInTheDocument();
 
@@ -700,8 +700,9 @@ describe('fitting', () => {
     // One compact surface: the ship, every slot (empty ones too) and the
     // weapons, with no draft open and nothing to apply yet.
     await openPanel(harness, 'Fitting');
-    expect(screen.getByText(/^This is the fit your ship is wearing\./)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Ship' })).toBeInTheDocument();
+    expect(screen.queryByText(/This is the fit your ship is wearing/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ship' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Ship' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Weapons' })).toBeInTheDocument();
     expect(within(slotRow('Engineering 1')).getByText('Empty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apply fit' })).not.toBeInTheDocument();
@@ -734,7 +735,9 @@ describe('fitting', () => {
       expect((await shipOf(harness)).slots.some((entry) => entry.module?.definitionId === 'module.plating.armor.small')).toBe(true);
     });
     expect(await draftOf(harness)).toBeNull();
-    await screen.findByText(/^This is the fit your ship is wearing\./);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Discard changes' })).not.toBeInTheDocument();
+    });
 
     harness.gateway.dispose();
   }, 30_000);
@@ -774,7 +777,9 @@ describe('fitting', () => {
 
     // Discard: the committed ship and every store are exactly as they were.
     await harness.user.click(screen.getByRole('button', { name: 'Discard changes' }));
-    await screen.findByText(/^This is the fit your ship is wearing\./);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Discard changes' })).not.toBeInTheDocument();
+    });
     expect(await draftOf(harness)).toBeNull();
     expect(within(slotRow('Weapon 1')).getByText('200mm Autocannon')).toBeInTheDocument();
     expect(screen.getByLabelText('Weapon 1 online')).toBeChecked();

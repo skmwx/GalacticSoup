@@ -113,7 +113,7 @@ export function applyDraftTo(
     const available = availableQuantity(work.assets, sources, ammunitionId);
     const rounds = Math.min(magazineSize, available);
     if (rounds <= 0) {
-      missing.push({ definitionId: ammunitionId, required: magazineSize, available });
+      missing.push({ definitionId: ammunitionId, required: magazineSize, available, blocking: false });
       continue;
     }
 
@@ -271,7 +271,7 @@ function missingItem(
   definitionId: string,
   required: number,
 ): MissingItem {
-  return { definitionId, required, available: availableQuantity(assets, sources, definitionId) };
+  return { definitionId, required, available: availableQuantity(assets, sources, definitionId), blocking: true };
 }
 
 function magazineOf(content: ContentRepository, moduleId: ModuleId): number {

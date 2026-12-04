@@ -70,9 +70,14 @@ export function FittingPanel({ data, runner }: FittingPanelProps): JSX.Element {
 
   return (
     <section className={styles['panel']} aria-labelledby="fitting-heading">
-      <h3 id="fitting-heading" className={styles['panelHeading']}>
-        {translate('fitting.heading')}
-      </h3>
+      <div className={styles['panelHeadingRow']}>
+        <h3 id="fitting-heading" className={styles['panelHeading']}>
+          {translate('fitting.heading')}
+        </h3>
+        {shipless || ship === null || draft === null ? null : (
+          <DraftActions draft={draft} data={data} runner={runner} />
+        )}
+      </div>
 
       {shipless ? (
         <p className={styles['muted']} data-no-ship>
@@ -87,6 +92,41 @@ export function FittingPanel({ data, runner }: FittingPanelProps): JSX.Element {
         </>
       )}
     </section>
+  );
+}
+
+/** Apply and Discard, at the top of the screen while a draft is open. */
+function DraftActions({
+  draft,
+  data,
+  runner,
+}: {
+  readonly draft: OpenFittingDraftData;
+  readonly data: PlayData;
+  readonly runner: ActionRunner;
+}): JSX.Element {
+  return (
+    <div className={styles['toolbar']} data-fitting-actions>
+      <ActionButton
+        actionId="fitting.commit"
+        runner={runner}
+        variant="primary"
+        available={draft.committable && draft.changed}
+        unavailableReason={
+          draft.committable ? 'fitting.unavailable.unchanged' : 'fitting.unavailable.blocked'
+        }
+        onRun={async () => {
+          await data.send('fitting.commit', {});
+        }}
+      />
+      <ActionButton
+        actionId="fitting.revert"
+        runner={runner}
+        onRun={async () => {
+          await data.send('fitting.revert', {});
+        }}
+      />
+    </div>
   );
 }
 
@@ -214,20 +254,24 @@ function FittingSurface({
 
   return (
     <>
-      <p className={previewing ? styles['notice'] : styles['muted']} role="status" data-fitting-state>
-        {previewing
-          ? translate('fitting.previewing')
-          : draftOpen
-            ? translate('fitting.unchanged')
-            : translate('fitting.closed')}
-      </p>
+      {draftOpen ? (
+        <p className={previewing ? styles['notice'] : styles['muted']} role="status" data-fitting-state>
+          {previewing ? translate('fitting.previewing') : translate('fitting.unchanged')}
+        </p>
+      ) : null}
 
-      <section aria-labelledby="fitting-ship-heading" className={styles['detail']}>
-        <h4 id="fitting-ship-heading" className={styles['subHeading']}>
-          {previewing ? translate('fitting.previewHeading') : translate('fitting.shipHeading')}
-        </h4>
-        <ShipOverview ship={shown} />
-      </section>
+      {previewing ? (
+        <section aria-labelledby="fitting-ship-heading" className={styles['detail']}>
+          <h4 id="fitting-ship-heading" className={styles['subHeading']}>
+            {translate('fitting.previewHeading')}
+          </h4>
+          <ShipOverview ship={shown} design />
+        </section>
+      ) : (
+        <section aria-label={translate('fitting.shipHeading')} className={styles['detail']}>
+          <ShipOverview ship={shown} design />
+        </section>
+      )}
 
       <section aria-labelledby="fitting-slots-heading" className={styles['detail']}>
         <h4 id="fitting-slots-heading" className={styles['subHeading']}>
@@ -278,30 +322,6 @@ function FittingSurface({
       )}
 
       <FitIssues ship={shown} />
-
-      {draft === null ? null : (
-        <div className={styles['toolbar']}>
-          <ActionButton
-            actionId="fitting.commit"
-            runner={runner}
-            variant="primary"
-            available={draft.committable && draft.changed}
-            unavailableReason={
-              draft.committable ? 'fitting.unavailable.unchanged' : 'fitting.unavailable.blocked'
-            }
-            onRun={async () => {
-              await data.send('fitting.commit', {});
-            }}
-          />
-          <ActionButton
-            actionId="fitting.revert"
-            runner={runner}
-            onRun={async () => {
-              await data.send('fitting.revert', {});
-            }}
-          />
-        </div>
-      )}
 
       <section aria-labelledby="fitting-weapons-heading" className={styles['detail']}>
         <h4 id="fitting-weapons-heading" className={styles['subHeading']}>

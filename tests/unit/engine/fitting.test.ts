@@ -384,6 +384,30 @@ describe('committing a fit', () => {
     expect(canonicalJson(opened)).toBe(before);
   });
 
+  it('commits a weapon empty when its ammunition is not here, as a warning only [FUNC-8.4, FUNC-8.5]', () => {
+    const opened = committed(grant(begun(), RAILGUN, 1), 'fitting.set', {
+      slotKind: 'weapon',
+      slotIndex: 1,
+      moduleId: RAILGUN,
+      online: true,
+      ammunitionId: IRON,
+    });
+    const preview = previewDraft({
+      campaignId: opened.campaignId,
+      nextEntityOrdinal: opened.nextEntityOrdinal,
+      assets: opened.assets,
+      content,
+      draft: opened.fitting!,
+    });
+    expect(preview.missing).toEqual([
+      expect.objectContaining({ definitionId: IRON, available: 0, blocking: false }),
+    ]);
+
+    const applied = committed(opened, 'fitting.commit', {});
+    expect(applied.fitting).toBeNull();
+    expect(describeFit(applied)).toContain(`weapon:1=${RAILGUN}`);
+  });
+
   it('refuses to fit anywhere but at a station with the service [FUNC-8.4]', () => {
     const state = open();
     const elsewhere: CampaignState = {

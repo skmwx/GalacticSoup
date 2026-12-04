@@ -35,7 +35,7 @@ export async function applyFit(page: Page): Promise<void> {
   const apply = page.getByRole('button', { name: 'Apply fit' });
   await expect(apply).not.toHaveAttribute('aria-disabled', 'true');
   await apply.click();
-  await expect(page.getByText('This is the fit your ship is wearing.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Apply fit' })).toHaveCount(0);
 }
 
 async function choose(page: Page, trigger: string, list: string, value: string): Promise<void> {

@@ -137,9 +137,15 @@ export interface FitIssue<TCode extends string> {
 export type FitViolation = FitIssue<FitViolationCode>;
 export type FitWarning = FitIssue<FitWarningCode>;
 
-/** An item the draft needs that the local hangar and cargo cannot supply. */
+/**
+ * An item the draft needs that the local hangar and cargo cannot supply.
+ *
+ * A missing module stops a commit. Missing ammunition does not: the weapon is
+ * fitted empty and the shortfall is a warning the player may accept.
+ */
 export interface MissingItem {
   readonly definitionId: string;
   readonly required: number;
   readonly available: number;
+  readonly blocking: boolean;
 }

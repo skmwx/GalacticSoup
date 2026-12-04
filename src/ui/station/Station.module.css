@@ -175,6 +175,14 @@
   color: var(--gs-color-text-muted);
 }
 
+.panelHeadingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gs-space-2);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

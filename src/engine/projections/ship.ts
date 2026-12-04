@@ -132,7 +132,7 @@ function describeDraft(
     draft,
   });
 
-  const committable = preview.ok && preview.missing.length === 0;
+  const committable = preview.ok && preview.missing.every((missing) => !missing.blocking);
 
   return {
     shipId: draft.shipId,
